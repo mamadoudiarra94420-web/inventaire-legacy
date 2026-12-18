@@ -6,7 +6,7 @@ public class Panier {
     }
 
     public double totalTtc() {
-        return total * 1.055;
+        return Math.round(total * 1.055 * 100) / 100.0;
     }
 
     public static void main(String[] args) {
