@@ -61,3 +61,27 @@ f2e3891 chore: retire target/Panier.class, Panier.java.bak et notes.txt du suivi
 - Meme resultat pour `git log --all --oneline -- src/Panier.java.bak` (`f2e3891` et `891fd4c`).
 - Apres `git filter-repo --invert-paths --path target --path src/Panier.java.bak --force` : `git log --all --oneline -- target` et `git log --all --oneline -- src/Panier.java.bak` ne renvoient plus rien.
 - **A quel moment ca aurait ete sans danger :** il aurait fallu faire cette reecriture **au J1, avant le `git push --all` de l'etape 5** (en meme temps que la purge de `.env`), quand personne d'autre n'avait encore clone le depot. Une fois publie et clone par Fred, reecrire l'historique casserait son clone local.
+
+## J3 - Trancher un conflit
+
+### Etape 8 et 9 : conflit entre `arrondi` et `nouvelle-tva`
+- **Ma prediction (avant `git merge main`), heure : 12h24** : je m'attends a un conflit dans `src/Panier.java` a la ligne 9 (`totalTtc()`), parce que `nouvelle-tva` (deja sur `main`) met `return total * 1.055;` alors que `arrondi` met `return Math.round(total * 1.20 * 100) / 100.0;`. Aucune des deux ne doit ecraser l'autre completement : il faut garder le nouveau taux a 5,5 % ET l'arrondi au centime.
+- Sortie de `git merge main` :
+```
+Auto-merging src/Panier.java
+CONFLICT (content): Merge conflict in src/Panier.java
+Automatic merge failed; fix conflicts and then commit the result.
+```
+- Lignes en conflit dans `src/Panier.java` :
+```java
+<<<<<<< HEAD
+        return Math.round(total * 1.20 * 100) / 100.0;
+=======
+        return total * 1.055;
+>>>>>>> main
+```
+- **Resolution choisie et justification :** j'ai garde `return Math.round(total * 1.055 * 100) / 100.0;` (commit `33cc33e`).
+  - `nouvelle-tva` change la regle metier (passage de la TVA de 20 % a 5,5 %, ce qui donne `16.3525` pour 15,50 HT).
+  - `arrondi` corrige l'affichage en arrondissant aux centimes pour eviter les decimales en trop sur les calculs en `double`.
+  - Combiner les deux repond aux deux besoins en meme temps (avec `1.055` a jour et arrondi propre).
+- **Verification :** `javac src/*.java` compile sans erreur et `java -cp src Panier` affiche `16.35`.
